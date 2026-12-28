@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pers Toto: high-level design (sign-in)</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1c2330;--mut:#5b6475;--line:#d5d9e2;--card:#f5f7fb;--acc:#1f5fd1;--ok:#17724a}
+@media(prefers-color-scheme:dark){:root{--bg:#14171d;--fg:#e6e9f0;--mut:#9aa3b5;--line:#2c3340;--card:#1c212b;--acc:#7aa7ff;--ok:#5fd09b}}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+main{max-width:980px;margin:0 auto;padding:24px}
+h1{margin:0 0 4px}h2{margin-top:32px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.mut{color:var(--mut)}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+button{font:inherit;padding:6px 12px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:6px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:10px 0}
+.diagram{display:flex;gap:16px;align-items:stretch;flex-wrap:wrap;margin:12px 0}
+.box{flex:1 1 220px;border:2px solid var(--line);background:var(--card);border-radius:8px;padding:12px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.box[aria-pressed=true]{border-color:var(--acc)}
+.arrow{align-self:center;color:var(--mut)}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:10px;padding:0 8px;margin-right:4px;color:var(--mut)}
+.pick{color:var(--ok);font-weight:600}
+.panel[hidden]{display:none}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+</style></head><body><main>
+<h1>Pers Toto: high-level design</h1>
+<p class="mut">Iteration 0, capability C03 (sign in so each person sees only their own tasks). Read only: give feedback or accept in the chat.</p>
+
+<nav id="tabs" role="tablist"></nav>
+
+<section class="panel" id="p-system">
+<h2>The system</h2>
+<p>Two existing app components. Click a box for its detail.</p>
+<div class="diagram">
+ <button class="box" data-box="person"><b>Person</b><br><span class="mut">in a browser</span></button>
+ <span class="arrow">sign in, then task screens &rarr;</span>
+ <button class="box" data-box="web"><b>web</b> <span class="tag">web-ui</span><br><span class="mut">apps/web</span></button>
+ <span class="arrow">calls with session &rarr;</span>
+ <button class="box" data-box="api"><b>api</b> <span class="tag">backend-api</span><br><span class="mut">apps/api</span></button>
+ <span class="arrow">owner-scoped &rarr;</span>
+ <button class="box" data-box="db"><b>PostgreSQL</b><br><span class="mut">tasks with an owner</span></button>
+</div>
+<div class="card" id="box-detail">Click a box.</div>
+</section>
+
+<section class="panel" id="p-frs" hidden>
+<h2>Key functional requirements</h2>
+<table><tr><th>FR</th><th>Result a tester can check</th><th>Capability</th></tr>
+<tr><td>FR-1</td><td>A person with an account can sign in, and then lands on their own task list.</td><td>C03</td></tr>
+<tr><td>FR-2</td><td>A person not signed in, or with an expired sign-in, is sent to sign-in and sees no task; every task request is refused as unauthenticated.</td><td>C03</td></tr>
+<tr><td>FR-3</td><td>A signed-in user sees only the tasks they own.</td><td>C03</td></tr>
+<tr><td>FR-4</td><td>Editing, marking done or deleting another user's task is refused and changes nothing.</td><td>C03</td></tr></table>
+</section>
+
+<section class="panel" id="p-acs" hidden>
+<h2>Architecture characteristics</h2>
+<table><tr><th>AC</th><th>Characteristic</th><th>Measurable target</th><th>From</th></tr>
+<tr><td>AC-1</td><td>Data isolation</td><td>0 cross-user reads or writes in the isolation suite</td><td>FR-3, FR-4</td></tr>
+<tr><td>AC-2</td><td>Access control</td><td>100% of task routes refuse no session and expired session</td><td>FR-1, FR-2</td></tr>
+<tr><td>AC-3</td><td>Credential and secret safety</td><td>0 secrets in repo; 0 high or critical scan findings; 0 credentials in logs</td><td>FR-1</td></tr>
+<tr><td>AC-4</td><td>Sign-in responsiveness</td><td>sign-in p95 &le; 2 s; per-request check adds &le; 20 ms p95 (20 concurrent users)</td><td>FR-1, FR-2</td></tr>
+<tr><td>AC-5</td><td>Testability and deployability</td><td>one script &le; 10 min; every FR has a named test; merge to main deploys to dev</td><td>FR-1 to FR-4</td></tr></table>
+</section>
+
+<section class="panel" id="p-stack" hidden>
+<h2>App components and tech stack</h2>
+<table><tr><th>Component</th><th>Type, folder</th><th>Stack</th><th>Why it fits</th></tr>
+<tr><td>web</td><td>web-ui, apps/web (exists)</td><td>frontend-react, feature-folders</td><td>The only stack web-ui allows. Sign-in is one more independent feature folder. No secret in code (AC-3); the api enforces access (AC-1, AC-2).</td></tr>
+<tr><td>api</td><td>backend-api, apps/api (exists)</td><td>backend-ts, hexagonal</td><td>The only stack backend-api allows. Sign-in check and owner-scoped store sit behind ports, so AC-1 and AC-2 are proved by behaviour tests. Secrets read by name from the environment (AC-3).</td></tr></table>
+<p class="mut">Two components are the fewest that cover the FRs: the browser screens and the service that must enforce access cannot be one.</p>
+</section>
+
+<section class="panel" id="p-dec" hidden>
+<h2>Important decisions</h2>
+<div id="decisions"></div>
+</section>
+
+<script>
+const tabs=[["system","System"],["frs","Key FRs"],["acs","Characteristics"],["stack","Components and stack"],["dec","Decisions"]];
+const nav=document.getElementById("tabs");
+tabs.forEach(([id,t],i)=>{const b=document.createElement("button");b.textContent=t;b.setAttribute("role","tab");b.setAttribute("aria-pressed",i===0);b.onclick=()=>{tabs.forEach(([x])=>document.getElementById("p-"+x).hidden=x!==id);[...nav.children].forEach(c=>c.setAttribute("aria-pressed",c===b))};nav.appendChild(b)});
+const boxes={
+person:"A person who owns a list of personal tasks. Not signed in, they see only the sign-in screen (FR-2).",
+web:"web: the sign-in screen and the redirect to it. Holds the session the person gets on sign-in and sends it with each call. Serves FR-1, FR-2. Stack frontend-react / feature-folders.",
+api:"api: checks the session on every task route, refuses calls without a valid one (FR-2), reads and changes only tasks whose owner is the signed-in user (FR-3, FR-4). Stack backend-ts / hexagonal.",
+db:"PostgreSQL (database-postgresql, migrations only): each task row gains an owner; every query filters by the owner (AC-1)."};
+document.querySelectorAll(".box").forEach(b=>b.onclick=()=>{document.querySelectorAll(".box").forEach(x=>x.setAttribute("aria-pressed",x===b));document.getElementById("box-detail").textContent=boxes[b.dataset.box]});
+const decisions=[
+{q:"Where is each person's ownership of a task enforced?",opts:["Only in the web screens","In the api, on every query, by owner id","In the database with row-level rules"],pick:1,why:"The browser can be bypassed, so the api must enforce it. Filtering by owner in the api's store is the simplest way to meet AC-1 and can be proved by behaviour tests. (FR-3, FR-4, AC-1)"},
+{q:"How many app components?",opts:["One full-stack app","web and api (the two that exist)","web, api and a separate sign-in service"],pick:1,why:"The catalog gives web-ui and backend-api separate types; both already exist. A third service is more than iteration 0 needs. (FR-1 to FR-4)"},
+{q:"How does a person prove who they are?",opts:["Own username and password stored by the api","A managed sign-in provider on the project's cloud; the api only verifies the signed session it issues","Both"],pick:1,why:"We do not store passwords (AC-3) and the provider is configured by name from the environment, never by value. The catalog names no auth stack, so this is a design pick for you to confirm; it adds no component. (FR-1, AC-3)"},
+{q:"What does an unauthenticated task call get?",opts:["An empty list","A typed unauthenticated error on every task route"],pick:1,why:"An empty list would hide a broken sign-in; a clear refusal can be tested on every route (AC-2). (FR-2)"},
+{q:"Which platform?",opts:["Web only","Web and mobile"],pick:0,why:"The vision leaves this open. Iteration 0 designs the browser only; mobile is revisited when the vision answers it."}];
+const d=document.getElementById("decisions");
+decisions.forEach(x=>{const c=document.createElement("details");c.className="card";c.open=true;c.innerHTML="<summary><b></b></summary><ul></ul><p></p>";c.querySelector("b").textContent=x.q;const ul=c.querySelector("ul");x.opts.forEach((o,i)=>{const li=document.createElement("li");li.textContent=o+(i===x.pick?"  (picked)":"");if(i===x.pick)li.className="pick";ul.appendChild(li)});c.querySelector("p").textContent="Reason: "+x.why;d.appendChild(c)});
+</script></main></body></html>
