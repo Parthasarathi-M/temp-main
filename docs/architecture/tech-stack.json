@@ -1,0 +1,22 @@
+{
+  "stacks": [
+    {
+      "component": "web",
+      "type": "web-ui",
+      "folder": "apps/web",
+      "standard": "frontend-react",
+      "architecture": "feature-folders",
+      "template": "cookbook/code_boilerplate_templates/frontend-react-vite-template",
+      "reason": "The only stack web-ui allows, and apps/web already uses it. Sign-in becomes one more self-contained feature folder, which the standard's features-are-independent rule keeps apart from the task features. Tested with vitest at the 80% coverage minimum (AC-5). The web holds no credential or secret in code (AC-3) and relies on the api to enforce access (AC-1, AC-2)."
+    },
+    {
+      "component": "api",
+      "type": "backend-api",
+      "folder": "apps/api",
+      "standard": "backend-ts",
+      "architecture": "hexagonal",
+      "template": "cookbook/code_boilerplate_templates/backend-ts-hex-drizzle-template",
+      "reason": "The only stack backend-api allows, and apps/api already uses it. Sign-in verification sits behind a port and the owner-scoped task store behind another, so isolation (AC-1) and access control (AC-2) are proved by behaviour tests without infrastructure. Keys and provider settings are read by name from the environment (AC-3). The existing PostgreSQL store (database-postgresql, migrations only) gains an owner on each task."
+    }
+  ]
+}

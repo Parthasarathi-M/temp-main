@@ -1,0 +1,18 @@
+{
+  "components": [
+    {
+      "name": "web",
+      "type": "web-ui",
+      "folder": "apps/web",
+      "purpose": "The screens in the browser: the sign-in screen, and the redirect to it when a person is not signed in. Every call to the api carries the person's session.",
+      "covers": ["FR-1", "FR-2"]
+    },
+    {
+      "name": "api",
+      "type": "backend-api",
+      "folder": "apps/api",
+      "purpose": "Verifies the sign-in on every task call, refuses unauthenticated calls, and keeps each user's tasks separate by owner.",
+      "covers": ["FR-1", "FR-2", "FR-3", "FR-4"]
+    }
+  ]
+}
