@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Pers Toto: vision and capabilities</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1b1f24;background:#fff}
+@media(prefers-color-scheme:dark){body{color:#e6e8eb;background:#14171a}.card{border-color:#445!important}}
+h1{margin-bottom:0}nav button{margin:.25rem .25rem .25rem 0;padding:.4rem .8rem;border:1px solid #889;border-radius:6px;background:none;color:inherit;cursor:pointer}
+nav button[aria-selected=true]{background:#2a6df4;color:#fff;border-color:#2a6df4}
+.card{border:1px solid #ccd;border-radius:8px;padding:.5rem 1rem;margin:.75rem 0}
+details summary{cursor:pointer;font-weight:600}section[hidden]{display:none}
+.chain{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.arrow{font-size:1.4rem}
+</style></head><body>
+<h1>Pers Toto</h1><p>Vision and capabilities, as in the files.</p>
+<nav role="tablist"><button role="tab" aria-selected="true" data-t="v">Vision</button><button role="tab" aria-selected="false" data-t="c">Capabilities (build order)</button></nav>
+<section id="v">
+<div class="card"><details open><summary>Problem</summary><p>People forget personal tasks when they keep them in their heads or on scraps of paper.</p></details></div>
+<div class="card"><details open><summary>Who has it</summary><p>Individuals who manage their own tasks, alone.</p></details></div>
+<div class="card"><details open><summary>End state</summary><p>A person keeps a simple list of their own tasks, with optional due dates, and ticks them off when done. Each person signs in and sees only their own tasks.</p></details></div>
+<div class="card"><details open><summary>Success measure</summary><p>A person who adds tasks comes back and completes them. The target is not yet set.</p></details></div>
+<div class="card"><details open><summary>Out of scope</summary><ul><li>Team or shared tasks.</li><li>Anything beyond a basic todo list.</li></ul></details></div>
+<div class="card"><details open><summary>Open questions</summary><ul><li>Which platform: web only, or also mobile?</li><li>What target counts as success?</li></ul></details></div>
+</section>
+<section id="c" hidden>
+<div class="chain"><div class="card">C03 · Sign in so each person sees only their own tasks<br><small>Status: open</small></div><span class="arrow" aria-hidden="true">&larr;</span><div class="card">depends on C01</div></div>
+<div class="card"><details open><summary>C03 · What the user can do</summary><ul><li>Sign in.</li><li>See only their own tasks.</li><li>Change only their own tasks.</li></ul></details></div>
+</section>
+<script>
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
+document.getElementById('v').hidden=b.dataset.t!=='v';document.getElementById('c').hidden=b.dataset.t!=='c';});
+</script></body></html>
